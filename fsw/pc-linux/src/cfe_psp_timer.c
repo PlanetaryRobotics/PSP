@@ -35,6 +35,7 @@
 **  Include Files
 */
 
+#include <time.h>
 
 /*
 ** cFE includes
@@ -77,10 +78,22 @@
 void CFE_PSP_GetTime( OS_time_t *LocalTime)
 {
 
-    /* since we don't have a hardware register to access like the mcp750,
-     * we use a call to the OS to get the time */
+    // /* since we don't have a hardware register to access like the mcp750,
+    //  * we use a call to the OS to get the time */
 
-    OS_GetLocalTime(LocalTime);
+    // OS_GetLocalTime(LocalTime);
+
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME, &ts);
+
+    // subtract 10 years of time to account for the fact that
+    // linux time starts from 1970, but cFS start from 1980
+    if (ts.tv_sec > 315532800) {ts.tv_sec -= 315532800;}
+
+    /* Convert timespec to cFS OS_time_t */
+    LocalTime->seconds = (uint32) ts.tv_sec;
+    LocalTime->microsecs = (uint32) (ts.tv_nsec / 1000);
+
 
 }/* end CFE_PSP_GetLocalTime */
 
@@ -161,11 +174,26 @@ uint32 CFE_PSP_GetTimerLow32Rollover(void)
 */
 void CFE_PSP_Get_Timebase(uint32 *Tbu, uint32* Tbl)
 {
-   OS_time_t        time;
+//    OS_time_t        time;
 
-   OS_GetLocalTime(&time);
-   *Tbu = time.seconds;
-   *Tbl = time.microsecs;
+//    OS_GetLocalTime(&time);
+//    *Tbu = time.seconds;
+//    *Tbl = time.microsecs;
+
+
+/* Same logic as in GetTime*/
+struct timespec ts;
+    
+    clock_gettime(CLOCK_REALTIME, &ts);
+
+    if(ts.tv_sec > 315532800)
+    {
+        ts.tv_sec -= 315532800;
+    }
+
+    *Tbu = (uint32) ts.tv_sec;
+    *Tbl = (uint32) (ts.tv_nsec / 1000);
+
 }
 
 /******************************************************************************

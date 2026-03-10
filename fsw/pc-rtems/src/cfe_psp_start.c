@@ -39,6 +39,11 @@
 #include <rtems/rtems_dhcp_failsafe.h>
 #include <bsp.h>
 
+
+#include <time.h>
+
+
+
 extern int rtems_fxp_attach(struct rtems_bsdnet_ifconfig *config, int attaching);
 
 /*
@@ -244,6 +249,24 @@ void CFE_PSP_Main(void)
    ** Initialize the OS API
    */
    Status = OS_API_Init();
+
+   /*
+   Trial Time Fix 1/29/2026
+   Start
+   */
+
+   struct timespec ts;
+   if (clock_gettime(CLOCK_REALTIME, &ts) == 0)
+   {
+      OS_Time_Set(ts.tv_sec, ts.tv_nsec);
+      printf("PSP: seeded initial cFS time from Linux OS");
+   }
+   else
+   {
+      printf("failed to get Linux OS time");
+   }
+
+
    if (Status != OS_SUCCESS)
    {
        /* irrecoverable error if OS_API_Init() fails. */
@@ -251,6 +274,12 @@ void CFE_PSP_Main(void)
        printf("CFE_PSP: OS_API_Init() failure\n");
        CFE_PSP_Panic(Status);
    }
+
+
+   /*
+   Trial Time Fix 1/29/2026
+   End
+   */
 
    /*
     * Initialize the CFE reserved memory map
